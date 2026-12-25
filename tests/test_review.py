@@ -2,11 +2,13 @@
 import gettext
 import json
 import os
+import sys
 import time
 import unittest
 
 from helper import Case, PL, RU, po
 import po_guard
+import pog_checks
 import pog_plurals as P
 
 AR = "nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5;"
@@ -285,6 +287,29 @@ class Robust(Case):
         self.assertEqual((self.code, len(self.result["unreadable"])), (2, 1))
         self.assertIn(("PLACEHOLDER_SYNTAX", "error"), self.check_json({"a": "{n}"}, {"a": "{n, plural, =%s {x} other {#}}" % ("9" * 6000)}))
         self.assertTrue(self.check_po('#, c-format\nmsgid "%%s"\nmsgstr "%%%s$s"\n' % ("9" * 6000)))
+
+    def test_long_numbers_do_not_depend_on_the_python_version(self):
+        # Python before 3.9.14 has no limit of its own on integer digits (0 imitates that); 640 is the lowest one allowed.
+        nines = "9" * 6000
+        source = self.write("app/en.json", {"a": "{{n}} b"})
+        batch = self.write("batch.json", '{"po_guard_batch": 1, "items": [], "x": %s}' % nines)
+        self.write("app/package.json", '{"dependencies": {"i18next": "1"}, "x": %s}' % nines)
+        have = hasattr(sys, "set_int_max_str_digits")
+        if have:
+            self.addCleanup(sys.set_int_max_str_digits, sys.get_int_max_str_digits())
+        for limit in (0, 640, 4300) if have else (None,):
+            with self.subTest(limit=limit):
+                if have:
+                    sys.set_int_max_str_digits(limit)
+                for number, want in ((nines, (2, 1)), ("-" + nines, (2, 1)), ("9" * 500, (1, 0))):
+                    self.check_json({"a": "b"}, '{"a": %s}' % number)
+                    self.assertEqual((self.code, len(self.result["unreadable"])), want)
+                self.assertEqual(self.run_cli("merge", source, batch)[0], 2)
+                self.assertIn("number is too long", self.err)
+                self.assertNotIn("package.json", pog_checks.detect_json_format(source, [])[1])
+                self.assertIn(("PLURAL_HEADER", "error"), self.check(self.write("n.po", po("", "nplurals=2; plural=n!=%s;" % nines))))
+        self.write("app/package.json", '{"dependencies": {"i18next": "1"}, "x": 1}')
+        self.assertIn("package.json", pog_checks.detect_json_format(source, [])[1])
 
     def test_escaped_bytes_use_the_charset(self):
         p = self.write("de.po", po('msgid "a"\nmsgstr "\\303\\244 \\xc3\\xb6"\n'))

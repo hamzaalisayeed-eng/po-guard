@@ -7,7 +7,7 @@ from collections import Counter, namedtuple
 
 import pog_formats as formats
 import pog_plurals as plurals
-from pog_catalog import JsonFile, PoFile
+from pog_catalog import JsonFile, PoFile, load_json
 
 CODES = {
     "PO_SYNTAX": ("The file does not parse, so msgfmt and most loaders reject it.", "Correct the quoting or keyword on that line."),
@@ -425,7 +425,7 @@ def detect_json_format(path, texts):
         if os.path.isfile(pkg) and os.path.getsize(pkg) < 2 ** 20:
             try:
                 with open(pkg, encoding="utf-8") as f:
-                    data = json.load(f)
+                    data = load_json(f.read())
                 deps = " ".join(k for part in ("dependencies", "devDependencies", "peerDependencies")
                                 for k in (data.get(part) or {}))
             except (ValueError, OSError, AttributeError, TypeError, RecursionError):

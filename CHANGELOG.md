@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-12-25
+
+- JSON integers of more than 500 digits are refused on every Python version. Before 3.9.14, Python has no limit of its
+  own, so such a file was read instead of being reported as unreadable.
+
 ## 1.0.0 - 2026-12-24
 
 First release.

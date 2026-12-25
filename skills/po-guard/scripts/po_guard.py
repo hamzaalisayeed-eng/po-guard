@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))      # python -I 
 import pog_checks as checks
 import pog_formats as formats
 import pog_plurals as plurals
-from pog_catalog import MAX_BYTES, CatalogError, JsonFile, PoFile, json_text, read_bytes, splice, write_atomic
+from pog_catalog import MAX_BYTES, CatalogError, JsonFile, PoFile, json_text, load_json, read_bytes, splice, write_atomic
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 TIPS = """po-guard tips
 - Give the source file for JSON: check --source locales/en.json locales/*.json
 - For vue-i18n, Drupal or unflagged PHP strings say so: --format brace | drupal | php
@@ -453,7 +453,7 @@ def refuse_damaged(po):
 
 def load_batch(path):
     try:
-        batch = json.loads(read_bytes(path).decode("utf-8-sig"))
+        batch = load_json(read_bytes(path).decode("utf-8-sig"))
         items = batch["items"]
         if batch.get("po_guard_batch") != 1 or not isinstance(items, list) or not all(isinstance(i, dict) and isinstance(i.get("id"), str) for i in items):
             raise KeyError

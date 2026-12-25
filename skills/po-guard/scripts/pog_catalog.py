@@ -9,6 +9,7 @@ import unicodedata
 
 MAX_BYTES = 50 * 1024 * 1024
 MAX_DEPTH = 100
+MAX_DIGITS = 500       # below any limit Python can have (640 or more, none before 3.9.14), so every version agrees
 
 
 class CatalogError(Exception):
@@ -23,6 +24,16 @@ def read_bytes(path):
             return f.read()
     except OSError as e:
         raise CatalogError("cannot read %s: %s" % (path, e.strerror or e))
+
+
+def _parse_int(digits):
+    if len(digits.lstrip("-")) > MAX_DIGITS:
+        raise ValueError("number is too long")
+    return int(digits)
+
+
+# Use this for every JSON text from outside: converting a huge integer is slow, and only newer Pythons refuse it.
+load_json = json.JSONDecoder(parse_int=_parse_int).decode
 
 
 def write_atomic(path, data):
@@ -489,8 +500,8 @@ class JsonFile:
         if not m:
             self._fail(pos, "unexpected %r" % t[pos:pos + 10])
         try:
-            number = json.loads(m.group())
-        except ValueError:          # Python refuses integers of thousands of digits
+            number = load_json(m.group())
+        except ValueError:
             self._fail(pos, "number is too long")
         node = Node("scalar", pos, m.end(), number, line)
         self.leaves[path] = node

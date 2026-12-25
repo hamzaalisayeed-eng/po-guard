@@ -1,7 +1,7 @@
 {
   "name": "po-guard",
   "description": "Finds translation mistakes that break software in gettext .po and JSON locale files, and merges new translations without touching the rest.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": { "name": "hamzaalisayeed-eng" },
   "homepage": "https://github.com/hamzaalisayeed-eng/po-guard",
   "repository": "https://github.com/hamzaalisayeed-eng/po-guard",
