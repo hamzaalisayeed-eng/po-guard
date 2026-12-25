@@ -1,0 +1,12 @@
+{
+  "name": "po-guard",
+  "description": "Checks translation files for mistakes that break software.",
+  "owner": { "name": "hamzaalisayeed-eng" },
+  "plugins": [
+    {
+      "name": "po-guard",
+      "source": "./",
+      "description": "Finds translation mistakes that break software in gettext .po and JSON locale files, and merges new translations without touching the rest."
+    }
+  ]
+}
